@@ -1,4 +1,6 @@
-const API_URL = "/api";
+const URL_BASE_AWARDSPACE = "http://vivero.atwebpages.com/api";
+
+const API_URL = URL_BASE_AWARDSPACE;
 const form = document.getElementById("form-planta");
 const tabla = document.getElementById("tabla-plantas");
 const totalPlantas = document.getElementById("total-plantas");
@@ -47,12 +49,26 @@ const ICONO_ELIMINAR = `
     </svg>
 `;
 
+async function peticionJson(url, opciones = {}) {
+    const respuesta = await fetch(url, opciones);
+    const texto = await respuesta.text();
+
+    if (!respuesta.ok) {
+        throw new Error(`HTTP ${respuesta.status} en ${respuesta.url}: ${texto.slice(0, 120)}`);
+    }
+
+    try {
+        return JSON.parse(texto);
+    } catch {
+        throw new Error(`Respuesta no JSON en ${respuesta.url}: ${texto.slice(0, 120)}`);
+    }
+}
+
 document.addEventListener("DOMContentLoaded", seleccionarTodo);
 
 async function seleccionarTodo() {
     try {
-        const respuesta = await fetch(`${API_URL}/seleccionarTodo.php`);
-        const resultado = await respuesta.json();
+        const resultado = await peticionJson(`${API_URL}/seleccionarTodo.php`);
 
         tabla.innerHTML = "";
 
@@ -106,8 +122,7 @@ async function seleccionarTodo() {
 
 async function seleccionarUno(id) {
     try {
-        const respuesta = await fetch(`${API_URL}/seleccionar.php?id=${id}`);
-        const resultado = await respuesta.json();
+        const resultado = await peticionJson(`${API_URL}/seleccionar.php?id=${id}`);
 
         if (resultado.status === "success") {
             const planta = resultado.data;
@@ -147,13 +162,11 @@ form.addEventListener("submit", async (e) => {
     const endpoint = id ? `${API_URL}/actualizar.php` : `${API_URL}/agregar.php`;
 
     try {
-        const respuesta = await fetch(endpoint, {
+        const resultado = await peticionJson(endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(datos)
         });
-
-        const resultado = await respuesta.json();
 
         if (resultado.status === "success") {
             await Swal.fire({
@@ -188,13 +201,11 @@ async function eliminarRegistro(id) {
 
     if (confirmacion.isConfirmed) {
         try {
-            const respuesta = await fetch(`${API_URL}/eliminar.php`, {
+            const resultado = await peticionJson(`${API_URL}/eliminar.php`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ id: id })
             });
-
-            const resultado = await respuesta.json();
 
             if (resultado.status === "success") {
                 await Swal.fire("Eliminada", resultado.mensaje, "success");
